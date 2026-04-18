@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>90-Day DSA Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#0a0a12;--bg2:#111120;--bg3:#1a1a2e;--bg4:#22223a;
+--accent:#7c3aed;--accent2:#a855f7;--accent3:#4f46e5;
+--easy:#22c55e;--medium:#f59e0b;--hard:#ef4444;
+--text:#e2e8f0;--sub:#94a3b8;--border:#2a2a4a;
+--gold:#fbbf24;--font:'Space Grotesk',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+button{cursor:pointer;font-family:var(--font)}
+
+/* STICKY TOP BAR */
+#topbar{position:sticky;top:0;z-index:100;background:rgba(10,10,18,0.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#topbar .logo{font-size:18px;font-weight:700;color:var(--accent2);white-space:nowrap}
+#topbar .logo span{color:var(--text)}
+.streak-badge{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600}
+.streak-badge .fire{font-size:16px}
+.streak-badge .num{color:var(--accent2)}
+.xp-bar-wrap{flex:1;min-width:160px;max-width:260px}
+.xp-label{font-size:11px;color:var(--sub);display:flex;justify-content:space-between;margin-bottom:4px}
+.xp-bar{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.xp-fill{height:100%;background:linear-gradient(90deg,var(--accent3),var(--accent2));transition:width .4s}
+.progress-pill{background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--sub);white-space:nowrap}
+.progress-pill span{color:var(--easy);font-weight:600}
+.milestone-badge{display:none;background:linear-gradient(135deg,var(--accent3),var(--accent2));border-radius:20px;padding:5px 14px;font-size:12px;font-weight:600;animation:pulse 2s infinite}
+.milestone-badge.show{display:block}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,.4)}50%{box-shadow:0 0 0 8px rgba(124,58,237,0)}}
+#quote-bar{background:linear-gradient(135deg,#1a1a3e,#0f0f2a);border-bottom:1px solid var(--border);padding:8px 20px;font-size:12px;color:var(--sub);text-align:center;font-style:italic}
+#quote-bar span{color:var(--accent2)}
+
+/* TABS */
+#tabs{display:flex;border-bottom:1px solid var(--border);background:var(--bg2);padding:0 20px}
+.tab-btn{padding:14px 20px;font-size:14px;font-weight:600;background:none;border:none;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;font-family:var(--font)}
+.tab-btn.active,.tab-btn:hover{color:var(--accent2);border-bottom-color:var(--accent2)}
+#tab-content{padding:0}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+
+/* LAYOUT */
+.main-layout{display:grid;grid-template-columns:220px 1fr 280px;gap:0;min-height:calc(100vh - 120px)}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:20px 0;position:sticky;top:0;height:calc(100vh - 120px);overflow-y:auto}
+.right-panel{background:var(--bg2);border-left:1px solid var(--border);padding:20px;position:sticky;top:0;height:calc(100vh - 120px);overflow-y:auto}
+.main-content{padding:20px;overflow-y:auto;max-height:calc(100vh - 120px)}
+
+/* SIDEBAR */
+.sidebar-title{font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:1px;padding:0 16px 8px}
+.phase-item{padding:8px 16px;cursor:pointer;border-left:3px solid transparent;transition:all .2s}
+.phase-item:hover,.phase-item.active{background:rgba(124,58,237,.1);border-left-color:var(--accent)}
+.phase-item .phase-name{font-size:13px;font-weight:600;margin-bottom:4px}
+.phase-item .phase-dates{font-size:11px;color:var(--sub)}
+.phase-bar{height:4px;background:var(--bg3);border-radius:2px;margin-top:6px;overflow:hidden}
+.phase-fill{height:100%;background:linear-gradient(90deg,var(--accent3),var(--accent2));border-radius:2px}
+.topic-sub-item{padding:6px 16px 6px 28px;font-size:12px;color:var(--sub);cursor:pointer;transition:all .2s}
+.topic-sub-item:hover{color:var(--accent2)}
+.topic-sub-item .dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:8px;background:var(--sub)}
+.topic-sub-item.done .dot{background:var(--easy)}
+.topic-sub-item.in-progress .dot{background:var(--medium)}
+
+/* CALENDAR */
+.month-tabs{display:flex;gap:8px;margin-bottom:16px}
+.month-tab{padding:6px 16px;border-radius:20px;font-size:13px;font-weight:600;border:1px solid var(--border);background:var(--bg3);color:var(--sub);cursor:pointer;transition:all .2s}
+.month-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-header{text-align:center;font-size:11px;font-weight:700;color:var(--sub);padding:6px;text-transform:uppercase}
+.cal-day{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 6px;cursor:pointer;transition:all .2s;min-height:72px;position:relative}
+.cal-day:hover{border-color:var(--accent);transform:translateY(-1px)}
+.cal-day.active-day{border-color:var(--accent2);box-shadow:0 0 0 2px rgba(168,85,247,.3)}
+.cal-day.done{background:rgba(34,197,94,.07);border-color:rgba(34,197,94,.3)}
+.cal-day.missed{background:rgba(239,68,68,.07);border-color:rgba(239,68,68,.2)}
+.cal-day.today{border-color:var(--accent2);background:rgba(124,58,237,.1)}
+.day-num{font-size:11px;font-weight:700;color:var(--sub);margin-bottom:2px}
+.day-type{font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;display:inline-block;margin-bottom:2px}
+.day-type.A{background:rgba(34,197,94,.2);color:var(--easy)}
+.day-type.B{background:rgba(245,158,11,.2);color:var(--medium)}
+.day-type.C{background:rgba(79,70,229,.2);color:#a5b4fc}
+.day-type.D{background:rgba(239,68,68,.2);color:var(--hard)}
+.day-topic{font-size:10px;color:var(--text);font-weight:600;line-height:1.3;margin-bottom:2px}
+.day-probs{font-size:10px;color:var(--sub)}
+.day-status{position:absolute;top:6px;right:6px;font-size:12px}
+.day-check{position:absolute;bottom:4px;right:6px}
+.day-check-btn{font-size:9px;padding:2px 6px;background:var(--accent);border:none;color:#fff;border-radius:3px;cursor:pointer;font-family:var(--font);font-weight:600}
+.day-check-btn.done-btn{background:var(--easy);cursor:default}
+
+/* TODAY PANEL */
+.today-header{font-size:14px;font-weight:700;margin-bottom:12px;color:var(--accent2)}
+.today-day-info{background:var(--bg3);border-radius:10px;padding:12px;margin-bottom:12px;border:1px solid var(--border)}
+.today-phase{font-size:11px;color:var(--sub);margin-bottom:4px}
+.today-topic{font-size:16px;font-weight:700;margin-bottom:4px}
+.today-type-badge{display:inline-block;padding:3px 10px;border-radius:10px;font-size:11px;font-weight:700;margin-bottom:8px}
+.today-probs-list{list-style:none}
+.today-prob-item{padding:8px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;font-size:12px}
+.today-prob-item:last-child{border-bottom:none}
+.diff-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.diff-dot.Easy{background:var(--easy)}
+.diff-dot.Medium{background:var(--medium)}
+.diff-dot.Hard{background:var(--hard)}
+.prob-name{flex:1;font-weight:500}
+.prob-co{font-size:10px;color:var(--sub);background:var(--bg4);padding:1px 5px;border-radius:3px}
+.mark-done-btn{margin-top:12px;width:100%;padding:10px;background:linear-gradient(135deg,var(--accent3),var(--accent));border:none;color:#fff;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font);transition:opacity .2s}
+.mark-done-btn:hover{opacity:.9}
+.mark-done-btn:disabled{background:var(--bg4);color:var(--sub);cursor:not-allowed}
+
+/* TOPIC SHEET */
+.topic-filters{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;padding:16px 20px;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+.filter-select{padding:6px 12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:6px;font-size:12px;font-family:var(--font);cursor:pointer}
+.filter-select:focus{outline:none;border-color:var(--accent)}
+.topic-accordion{border:1px solid var(--border);border-radius:12px;margin:0 20px 12px;overflow:hidden}
+.topic-header{background:var(--bg3);padding:14px 18px;cursor:pointer;display:flex;align-items:center;gap:12px;transition:background .2s}
+.topic-header:hover{background:var(--bg4)}
+.topic-title{font-size:15px;font-weight:700;flex:1}
+.importance-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px}
+.importance-badge.HIGH{background:rgba(239,68,68,.2);color:var(--hard)}
+.importance-badge.MEDIUM{background:rgba(245,158,11,.2);color:var(--medium)}
+.importance-badge.LOW{background:rgba(34,197,94,.2);color:var(--easy)}
+.topic-meta{font-size:11px;color:var(--sub)}
+.topic-progress-bar{width:80px;height:6px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.topic-progress-fill{height:100%;background:var(--easy);border-radius:3px;transition:width .3s}
+.topic-pct{font-size:11px;color:var(--sub);min-width:32px;text-align:right}
+.accordion-chevron{color:var(--sub);transition:transform .2s;font-size:16px}
+.topic-accordion.open .accordion-chevron{transform:rotate(180deg)}
+.topic-body{display:none;padding:16px 18px;background:var(--bg2)}
+.topic-accordion.open .topic-body{display:block}
+.subtopic-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.subtopic-tag{font-size:11px;padding:3px 8px;background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.3);border-radius:4px;color:var(--accent2)}
+.pattern-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.pattern-tag{font-size:11px;padding:3px 8px;background:rgba(79,70,229,.1);border:1px solid rgba(79,70,229,.2);border-radius:4px;color:#a5b4fc}
+.prob-table{width:100%;border-collapse:collapse}
+.prob-table th{font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--border);text-align:left}
+.prob-table td{padding:8px;border-bottom:1px solid rgba(42,42,74,.5);font-size:13px;vertical-align:middle}
+.prob-table tr:last-child td{border-bottom:none}
+.prob-row:hover td{background:rgba(124,58,237,.05)}
+.prob-cb{width:16px;height:16px;cursor:pointer;accent-color:var(--accent)}
+.diff-badge{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px}
+.diff-badge.Easy{background:rgba(34,197,94,.15);color:var(--easy)}
+.diff-badge.Medium{background:rgba(245,158,11,.15);color:var(--medium)}
+.diff-badge.Hard{background:rgba(239,68,68,.15);color:var(--hard)}
+.diff-badge.Hard.locked{background:rgba(100,100,100,.15);color:var(--sub);position:relative}
+.co-badge{font-size:10px;padding:2px 6px;background:var(--bg3);border-radius:4px;color:var(--sub);margin-right:3px;white-space:nowrap}
+.premium-badge{font-size:9px;padding:1px 5px;background:rgba(251,191,36,.1);color:var(--gold);border-radius:3px}
+.hint-btn{font-size:10px;padding:2px 7px;background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.3);color:var(--accent2);border-radius:4px;cursor:pointer;font-family:var(--font);transition:all .2s}
+.hint-btn:hover{background:rgba(124,58,237,.3)}
+.revisit-btn{font-size:10px;padding:2px 7px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);color:var(--medium);border-radius:4px;cursor:pointer;font-family:var(--font);transition:all .2s}
+.revisit-btn.flagged{background:rgba(245,158,11,.25);border-color:var(--medium)}
+.hint-box{background:var(--bg3);border:1px solid rgba(124,58,237,.3);border-radius:6px;padding:8px 10px;margin-top:4px;font-size:12px;color:var(--accent2);display:none}
+.hint-box.show{display:block}
+.lock-overlay{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--sub)}
+
+/* PROGRESS DASHBOARD */
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;padding:20px}
+.stat-card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:18px}
+.stat-card .label{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.stat-card .value{font-size:32px;font-weight:700;line-height:1}
+.stat-card .sub{font-size:12px;color:var(--sub);margin-top:4px}
+.stat-card.accent{border-color:var(--accent);background:rgba(124,58,237,.08)}
+.weak-list{list-style:none}
+.weak-item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.weak-item:last-child{border-bottom:none}
+.weak-pct{font-size:12px;color:var(--hard);font-weight:600}
+.chart-wrap{padding:0 20px 20px}
+.chart-title{font-size:14px;font-weight:700;margin-bottom:12px;color:var(--sub)}
+.bar-chart{display:flex;align-items:flex-end;gap:4px;height:100px}
+.bar-group{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}
+.bar{width:100%;border-radius:3px 3px 0 0;min-height:2px;transition:height .4s}
+.bar-label{font-size:9px;color:var(--sub);text-align:center;line-height:1.2;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40px}
+.checkpoint-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+.checkpoint-icon{font-size:20px}
+.checkpoint-info .name{font-size:13px;font-weight:600}
+.checkpoint-info .days{font-size:11px;color:var(--sub)}
+.checkpoint-status{margin-left:auto;font-size:11px;font-weight:700}
+.checkpoint-status.upcoming{color:var(--medium)}
+.checkpoint-status.done{color:var(--easy)}
+.checkpoint-status.overdue{color:var(--hard)}
+
+/* MODAL / PANEL */
+.day-panel{position:fixed;right:0;top:0;width:380px;height:100vh;background:var(--bg2);border-left:1px solid var(--border);z-index:200;transform:translateX(100%);transition:transform .3s;padding:24px;overflow-y:auto}
+.day-panel.open{transform:translateX(0)}
+.panel-close{position:absolute;top:16px;right:16px;background:var(--bg3);border:none;color:var(--text);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:18px}
+.panel-title{font-size:18px;font-weight:700;margin-bottom:4px}
+.panel-sub{font-size:12px;color:var(--sub);margin-bottom:16px}
+.panel-section{margin-bottom:16px}
+.panel-section-title{font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.notes-area{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px;font-size:13px;resize:vertical;min-height:80px;font-family:var(--font)}
+.notes-area:focus{outline:none;border-color:var(--accent)}
+.save-note-btn{margin-top:6px;padding:6px 14px;background:var(--accent);border:none;color:#fff;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:199;display:none}
+.overlay.show{display:block}
+
+/* MISC */
+.section-header{font-size:20px;font-weight:700;padding:20px;border-bottom:1px solid var(--border)}
+.empty-state{text-align:center;padding:60px 20px;color:var(--sub)}
+.empty-state .icon{font-size:48px;margin-bottom:12px}
+.btn-primary{padding:8px 16px;background:var(--accent);border:none;color:#fff;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);transition:opacity .2s}
+.btn-primary:hover{opacity:.85}
+.btn-danger{padding:8px 16px;background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.4);color:var(--hard);border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font)}
+.settings-row{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--border)}
+.settings-row label{font-size:13px;flex:1;color:var(--sub)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--bg3);border:1px solid var(--accent);color:var(--text);padding:10px 20px;border-radius:8px;font-size:13px;z-index:999;opacity:0;transition:all .3s;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.weekly-summary{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:16px;margin:0 20px 20px}
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:12px}
+.summary-stat{text-align:center}
+.summary-stat .num{font-size:22px;font-weight:700;color:var(--accent2)}
+.summary-stat .lbl{font-size:11px;color:var(--sub)}
+.revision-section{background:rgba(245,158,11,.05);border:1px solid rgba(245,158,11,.2);border-radius:10px;padding:12px;margin-bottom:12px}
+.revision-title{font-size:13px;font-weight:700;color:var(--medium);margin-bottom:8px}
+
+@media(max-width:900px){
+.main-layout{grid-template-columns:1fr}.sidebar,.right-panel{display:none}
+.cal-grid{grid-template-columns:repeat(4,1fr)}
+}
+@media(max-width:600px){
+.cal-grid{grid-template-columns:repeat(2,1fr)}
+.dash-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="logo">DSA<span>Tracker</span> <span style="color:var(--sub);font-size:12px;font-weight:400">90-Day</span></div>
+  <div class="streak-badge"><span class="fire">🔥</span><span class="num" id="cur-streak">0</span> <span style="color:var(--sub);font-size:11px">streak</span></div>
+  <div class="streak-badge" style="gap:4px"><span style="font-size:13px">⚡</span><span class="num" id="best-streak">0</span> <span style="color:var(--sub);font-size:11px">best</span></div>
+  <div class="xp-bar-wrap">
+    <div class="xp-label"><span id="level-name">Beginner</span><span id="xp-val">0 XP</span></div>
+    <div class="xp-bar"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+  </div>
+  <div class="progress-pill">Solved: <span id="total-solved">0</span>/225</div>
+  <div class="milestone-badge" id="milestone-badge">🔥 Warming Up</div>
+  <div style="margin-left:auto;display:flex;gap:8px">
+    <button class="btn-primary" onclick="exportProgress()" style="font-size:11px;padding:5px 10px">⬇ Export</button>
+    <button class="btn-danger" onclick="confirmReset()" style="font-size:11px;padding:5px 10px">↺ Reset</button>
+  </div>
+</div>
+<div id="quote-bar"><span id="daily-quote"></span></div>
+
+<!-- TABS -->
+<div id="tabs">
+  <button class="tab-btn active" onclick="switchTab('roadmap')">📅 Roadmap</button>
+  <button class="tab-btn" onclick="switchTab('topics')">📚 Topic Sheet</button>
+  <button class="tab-btn" onclick="switchTab('progress')">📊 Progress</button>
+</div>
+
+<div id="tab-content">
+<!-- TAB 1: ROADMAP -->
+<div class="tab-pane active" id="tab-roadmap">
+  <div class="main-layout">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="main-content" id="cal-main">
+      <div class="month-tabs" id="month-tabs">
+        <button class="month-tab active" onclick="showMonth(1)">Month 1 — Phase 1</button>
+        <button class="month-tab" onclick="showMonth(2)">Month 2 — Phase 2</button>
+        <button class="month-tab" onclick="showMonth(3)">Month 3 — Phase 3</button>
+      </div>
+      <div class="cal-grid" id="cal-headers">
+        <div class="cal-header">Mon</div><div class="cal-header">Tue</div>
+        <div class="cal-header">Wed</div><div class="cal-header">Thu</div>
+        <div class="cal-header">Fri</div><div class="cal-header">Sat</div>
+        <div class="cal-header">Sun</div>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </div>
+    <div class="right-panel" id="today-panel">
+      <div class="today-header">📌 Today's Plan — Day <span id="today-day-num">1</span></div>
+      <div id="today-content"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: TOPIC SHEET -->
+<div class="tab-pane" id="tab-topics">
+  <div class="topic-filters">
+    <select class="filter-select" id="filter-phase" onchange="filterTopics()">
+      <option value="">All Phases</option>
+      <option value="1">Phase 1</option>
+      <option value="2">Phase 2</option>
+      <option value="3">Phase 3</option>
+    </select>
+    <select class="filter-select" id="filter-importance" onchange="filterTopics()">
+      <option value="">All Importance</option>
+      <option value="HIGH">HIGH 🔴</option>
+      <option value="MEDIUM">MEDIUM 🟡</option>
+      <option value="LOW">LOW 🟢</option>
+    </select>
+    <select class="filter-select" id="filter-diff" onchange="filterTopics()">
+      <option value="">All Difficulties</option>
+      <option value="Easy">Easy</option>
+      <option value="Medium">Medium</option>
+      <option value="Hard">Hard</option>
+    </select>
+    <select class="filter-select" id="filter-status" onchange="filterTopics()">
+      <option value="">All Status</option>
+      <option value="done">Done</option>
+      <option value="pending">Pending</option>
+      <option value="revisit">Flagged Revisit</option>
+    </select>
+    <button class="btn-primary" onclick="expandAll()" style="font-size:11px;padding:5px 10px">Expand All</button>
+  </div>
+  <div id="topics-container"></div>
+</div>
+
+<!-- TAB 3: PROGRESS -->
+<div class="tab-pane" id="tab-progress">
+  <div class="dash-grid" id="stats-grid"></div>
+  <div class="chart-wrap">
+    <div class="chart-title">Problems solved by topic</div>
+    <div class="bar-chart" id="bar-chart"></div>
+  </div>
+  <div style="padding:0 20px 20px;display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div>
+      <div class="chart-title">📍 Checkpoints</div>
+      <div id="checkpoints-list"></div>
+    </div>
+    <div>
+      <div class="chart-title">⚠️ Weak Areas (&lt;50% done)</div>
+      <div class="stat-card" style="padding:12px">
+        <ul class="weak-list" id="weak-list"></ul>
+      </div>
+    </div>
+  </div>
+  <div class="chart-wrap">
+    <div class="chart-title">📆 Weekly Summary</div>
+    <div class="weekly-summary" id="weekly-summary"></div>
+  </div>
+</div>
+</div>
+
+<!-- DAY DETAIL PANEL -->
+<div class="overlay" id="overlay" onclick="closeDayPanel()"></div>
+<div class="day-panel" id="day-panel">
+  <button class="panel-close" onclick="closeDayPanel()">✕</button>
+  <div id="day-panel-content"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===================== DATA =====================
+const QUOTES = [
+  "The secret of getting ahead is getting started. — Mark Twain",
+  "An algorithm must be seen to be believed. — Knuth",
+  "First, solve the problem. Then, write the code. — Johnson",
+  "Every expert was once a beginner. Consistency beats talent.",
+  "Hard problems become easy once you know the pattern.",
+  "You don't rise to the level of your goals; you fall to the level of your systems.",
+  "Code is like humor. When you have to explain it, it's bad. — Cory House",
+  "The best time to start was yesterday. The second best time is now.",
+  "One LeetCode a day keeps the unemployment away.",
+  "Debugging is twice as hard as writing the code. — Kernighan",
+  "Slow is smooth, smooth is fast. Practice with intent.",
+  "Interviews don't test coding — they test pattern recognition.",
+];
+
+const TOPICS = [
+  {
+    id:"arrays", name:"Arrays & Hashing", phase:1, importance:"HIGH", days:[1,8],
+    subtopics:["Prefix Sum","Frequency Map","Hash Map","Kadane's","Sorting","Matrix"],
+    patterns:["Complement lookup in HashMap","Two-pass prefix counting","Sliding window + hash","Frequency map tricks"],
+    questions:[
+      {id:1,name:"Two Sum",diff:"Easy",companies:["Amazon","Google"],url:"https://leetcode.com/problems/two-sum/",pattern:"Hash Map complement lookup",hint:"Store each number's index in a hashmap; look for target-num"},
+      {id:2,name:"Contains Duplicate",diff:"Easy",companies:["Amazon","Apple"],url:"https://leetcode.com/problems/contains-duplicate/",pattern:"HashSet membership check",hint:"Use a set; return true if element already seen"},
+      {id:3,name:"Valid Anagram",diff:"Easy",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/valid-anagram/",pattern:"Frequency count",hint:"Count characters with array[26] or Counter dict"},
+      {id:4,name:"Group Anagrams",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/group-anagrams/",pattern:"Sorted string as HashMap key",hint:"Sort each string as key; group same keys together"},
+      {id:5,name:"Top K Frequent Elements",diff:"Medium",companies:["Amazon","Meta"],url:"https://leetcode.com/problems/top-k-frequent-elements/",pattern:"Bucket sort / Heap",hint:"Use bucket sort by frequency for O(n) solution"},
+      {id:6,name:"Product of Array Except Self",diff:"Medium",companies:["Amazon","Apple"],url:"https://leetcode.com/problems/product-of-array-except-self/",pattern:"Prefix + suffix product",hint:"Build prefix products left-to-right, then multiply suffix right-to-left"},
+      {id:7,name:"Encode and Decode Strings",diff:"Medium",companies:["Google","Meta"],url:"https://leetcode.com/problems/encode-and-decode-strings/",pattern:"Length-prefixed encoding",hint:"Encode as 'len#string'; decode by reading length then slicing",is_premium:true},
+      {id:8,name:"Longest Consecutive Sequence",diff:"Medium",companies:["Google","Amazon"],url:"https://leetcode.com/problems/longest-consecutive-sequence/",pattern:"HashSet start detection",hint:"Only start counting from n where n-1 doesn't exist in set"},
+      {id:9,name:"Valid Sudoku",diff:"Medium",companies:["Amazon","Apple"],url:"https://leetcode.com/problems/valid-sudoku/",pattern:"HashSet per row/col/box",hint:"Use sets for each row, col, and 3x3 box simultaneously"},
+      {id:10,name:"Subarray Sum Equals K",diff:"Medium",companies:["Meta","Google"],url:"https://leetcode.com/problems/subarray-sum-equals-k/",pattern:"Prefix sum + HashMap",hint:"Store prefix sum counts; check if prefixSum - k exists"},
+      {id:11,name:"Find All Numbers Disappeared in Array",diff:"Easy",companies:["Amazon"],url:"https://leetcode.com/problems/find-all-numbers-disappeared-in-an-array/",pattern:"In-place marking",hint:"Negate nums[abs(nums[i])-1] to mark visited; collect positives at end"},
+      {id:12,name:"Find the Duplicate Number",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/find-the-duplicate-number/",pattern:"Floyd's cycle detection",hint:"Treat array as linked list; use fast/slow pointers"},
+      {id:13,name:"Sort Colors",diff:"Medium",companies:["Microsoft","Apple"],url:"https://leetcode.com/problems/sort-colors/",pattern:"Dutch National Flag",hint:"Three pointers: low, mid, high — swap 0s to front, 2s to back"},
+      {id:14,name:"Majority Element",diff:"Easy",companies:["Amazon","Google"],url:"https://leetcode.com/problems/majority-element/",pattern:"Boyer-Moore voting",hint:"Count votes: same = +1, different = -1; leader survives"},
+      {id:15,name:"Maximum Subarray",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/maximum-subarray/",pattern:"Kadane's Algorithm",hint:"maxSum = max(num, maxSum+num); track global max"},
+      {id:16,name:"Best Time to Buy and Sell Stock",diff:"Easy",companies:["Amazon","Meta"],url:"https://leetcode.com/problems/best-time-to-buy-and-sell-stock/",pattern:"One-pass min tracking",hint:"Track running minimum; compute profit at each step"},
+      {id:17,name:"Rotate Image",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/rotate-image/",pattern:"Transpose + reverse",hint:"First transpose (swap i,j), then reverse each row"},
+      {id:18,name:"Spiral Matrix",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/spiral-matrix/",pattern:"Shrinking boundaries",hint:"Maintain top/bottom/left/right boundaries; shrink after each direction"},
+      {id:19,name:"Set Matrix Zeroes",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/set-matrix-zeroes/",pattern:"In-place first row/col marking",hint:"Use first row and column as markers to avoid extra space"},
+      {id:20,name:"First Missing Positive",diff:"Hard",companies:["Amazon","Google"],url:"https://leetcode.com/problems/first-missing-positive/",pattern:"Index as hash",hint:"Place each positive n at index n-1; scan for mismatch"},
+    ]
+  },
+  {
+    id:"twopointers", name:"Two Pointers", phase:1, importance:"MEDIUM", days:[9,12],
+    subtopics:["Opposite direction","Same direction","Partition"],
+    patterns:["Left-right shrinking","Slow-fast same direction","Three-pointer (3Sum)"],
+    questions:[
+      {id:21,name:"Valid Palindrome",diff:"Easy",companies:["Meta","Microsoft"],url:"https://leetcode.com/problems/valid-palindrome/",pattern:"Two pointer inward",hint:"Skip non-alphanumeric; compare lowercased chars"},
+      {id:22,name:"Two Sum II - Input Array Is Sorted",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/",pattern:"Left-right two pointer",hint:"If sum < target move left++; if > target move right--"},
+      {id:23,name:"3Sum",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/3sum/",pattern:"Sort + two pointer",hint:"Fix one element; use two pointers on remaining sorted array"},
+      {id:24,name:"Container With Most Water",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/container-with-most-water/",pattern:"Max area two pointer",hint:"Move the pointer with smaller height inward"},
+      {id:25,name:"Trapping Rain Water",diff:"Hard",companies:["Amazon","Google"],url:"https://leetcode.com/problems/trapping-rain-water/",pattern:"Left-right max tracking",hint:"Water at i = min(maxL, maxR) - height[i]"},
+      {id:26,name:"Remove Duplicates from Sorted Array",diff:"Easy",companies:["Microsoft"],url:"https://leetcode.com/problems/remove-duplicates-from-sorted-array/",pattern:"Slow-fast same direction",hint:"Slow pointer for unique position; fast scans ahead"},
+      {id:27,name:"Move Zeroes",diff:"Easy",companies:["Meta","Amazon"],url:"https://leetcode.com/problems/move-zeroes/",pattern:"Partition in-place",hint:"Pointer for next non-zero position; swap with current non-zero"},
+      {id:28,name:"Boats to Save People",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/boats-to-save-people/",pattern:"Greedy + two pointer",hint:"Sort; pair heaviest with lightest if possible"},
+    ]
+  },
+  {
+    id:"slidingwindow", name:"Sliding Window", phase:1, importance:"MEDIUM", days:[13,16],
+    subtopics:["Fixed size","Variable size","With HashMap"],
+    patterns:["Max sum fixed window","Expand-shrink variable window","Character frequency window"],
+    questions:[
+      {id:29,name:"Best Time to Buy and Sell Stock",diff:"Easy",companies:["Amazon","Meta"],url:"https://leetcode.com/problems/best-time-to-buy-and-sell-stock/",pattern:"Sliding window min",hint:"Track min price seen so far; compute profit at each step"},
+      {id:30,name:"Longest Substring Without Repeating Characters",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/longest-substring-without-repeating-characters/",pattern:"HashMap + sliding window",hint:"Shrink left when char repeats; update last seen index"},
+      {id:31,name:"Longest Repeating Character Replacement",diff:"Medium",companies:["Google","Microsoft"],url:"https://leetcode.com/problems/longest-repeating-character-replacement/",pattern:"Max frequency window",hint:"Window valid when (len - maxFreq) <= k; expand else shrink left"},
+      {id:32,name:"Permutation in String",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/permutation-in-string/",pattern:"Fixed window frequency match",hint:"Maintain char counts; check equality of count arrays"},
+      {id:33,name:"Minimum Window Substring",diff:"Hard",companies:["Amazon","Google"],url:"https://leetcode.com/problems/minimum-window-substring/",pattern:"Variable window with need/have",hint:"Track 'have' vs 'need' chars; shrink once all satisfied"},
+      {id:34,name:"Sliding Window Maximum",diff:"Hard",companies:["Amazon","Google"],url:"https://leetcode.com/problems/sliding-window-maximum/",pattern:"Monotonic deque",hint:"Deque stores indices in decreasing order; pop smaller from back"},
+      {id:35,name:"Minimum Size Subarray Sum",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/minimum-size-subarray-sum/",pattern:"Expand-shrink variable window",hint:"Expand right; shrink left while sum >= target"},
+      {id:36,name:"Fruits into Baskets",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/fruit-into-baskets/",pattern:"At-most-2-distinct window",hint:"Keep at most 2 distinct fruits; shrink when 3rd type appears"},
+    ]
+  },
+  {
+    id:"stack", name:"Stack", phase:1, importance:"MEDIUM", days:[17,20],
+    subtopics:["Monotonic stack","Expression evaluation","Design"],
+    patterns:["NGE with stack","Balanced brackets","Evaluate postfix"],
+    questions:[
+      {id:37,name:"Valid Parentheses",diff:"Easy",companies:["Amazon","Google"],url:"https://leetcode.com/problems/valid-parentheses/",pattern:"Stack bracket matching",hint:"Push open brackets; pop and verify on closing brackets"},
+      {id:38,name:"Min Stack",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/min-stack/",pattern:"Auxiliary min stack",hint:"Maintain a parallel stack tracking current minimum"},
+      {id:39,name:"Evaluate Reverse Polish Notation",diff:"Medium",companies:["Amazon","LinkedIn"],url:"https://leetcode.com/problems/evaluate-reverse-polish-notation/",pattern:"Operand stack",hint:"Push numbers; on operator pop two, compute, push result"},
+      {id:40,name:"Daily Temperatures",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/daily-temperatures/",pattern:"Monotonic decreasing stack",hint:"Stack of indices; pop when warmer day found, record distance"},
+      {id:41,name:"Car Fleet",diff:"Medium",companies:["Google"],url:"https://leetcode.com/problems/car-fleet/",pattern:"Stack + time calculation",hint:"Sort by position; compute time to target; fleet if following arrives same/after"},
+      {id:42,name:"Largest Rectangle in Histogram",diff:"Hard",companies:["Amazon","Google"],url:"https://leetcode.com/problems/largest-rectangle-in-histogram/",pattern:"Monotonic increasing stack",hint:"Stack of indices; pop when smaller bar found; compute area with popped bar as height"},
+      {id:43,name:"Decode String",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/decode-string/",pattern:"Two stacks (count + string)",hint:"Push current string and count to stack on '['; pop and repeat on ']'"},
+      {id:44,name:"Asteroid Collision",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/asteroid-collision/",pattern:"Stack collision simulation",hint:"Push positive; negative collides with top until resolved"},
+    ]
+  },
+  {
+    id:"binarysearch", name:"Binary Search", phase:1, importance:"MEDIUM", days:[21,25],
+    subtopics:["Standard BS","Rotated array","Search on answer","Matrix search"],
+    patterns:["Lo/hi mid convergence","Predicate function","Binary search on answer space"],
+    questions:[
+      {id:45,name:"Binary Search",diff:"Easy",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/binary-search/",pattern:"Standard binary search",hint:"lo=0,hi=n-1; mid = lo+(hi-lo)//2; narrow half each step"},
+      {id:46,name:"Search a 2D Matrix",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/search-a-2d-matrix/",pattern:"Flatten matrix binary search",hint:"Treat matrix as 1D array: row=mid//cols, col=mid%cols"},
+      {id:47,name:"Koko Eating Bananas",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/koko-eating-bananas/",pattern:"Binary search on answer",hint:"Binary search speed 1..max(piles); check if feasible in h hours"},
+      {id:48,name:"Find Minimum in Rotated Sorted Array",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/",pattern:"Rotated array BS",hint:"If mid > right, min is in right half; else left half"},
+      {id:49,name:"Search in Rotated Sorted Array",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/search-in-rotated-sorted-array/",pattern:"Determine sorted half",hint:"Check which half is sorted; determine if target in that range"},
+      {id:50,name:"Time Based Key-Value Store",diff:"Medium",companies:["Google","Amazon"],url:"https://leetcode.com/problems/time-based-key-value-store/",pattern:"BS on timestamps",hint:"Store list of (time, val); binary search for largest time <= query"},
+      {id:51,name:"Find Peak Element",diff:"Medium",companies:["Google","Microsoft"],url:"https://leetcode.com/problems/find-peak-element/",pattern:"Peak binary search",hint:"If mid < mid+1, peak is on right; move lo = mid+1"},
+      {id:52,name:"Median of Two Sorted Arrays",diff:"Hard",companies:["Google","Amazon"],url:"https://leetcode.com/problems/median-of-two-sorted-arrays/",pattern:"Partition BS",hint:"Binary search partition of smaller array ensuring left halves balanced"},
+    ]
+  },
+  {
+    id:"recursion", name:"Recursion Basics", phase:1, importance:"MEDIUM", days:[26,28],
+    subtopics:["Base case","Divide & Conquer","Memoization intro"],
+    patterns:["Reduce to smaller subproblem","Tree recursion","Memoize repeated subproblems"],
+    questions:[
+      {id:53,name:"Climbing Stairs",diff:"Easy",companies:["Amazon","Google"],url:"https://leetcode.com/problems/climbing-stairs/",pattern:"Fibonacci recursion + memo",hint:"f(n) = f(n-1) + f(n-2); memoize or use DP"},
+      {id:54,name:"Fibonacci Number",diff:"Easy",companies:["Amazon"],url:"https://leetcode.com/problems/fibonacci-number/",pattern:"Base case recursion",hint:"f(0)=0,f(1)=1; return f(n-1)+f(n-2) with memo"},
+      {id:55,name:"Merge Two Sorted Lists",diff:"Easy",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/merge-two-sorted-lists/",pattern:"Recursive merge",hint:"Recurse on smaller head; attach result to the other list"},
+      {id:56,name:"Generate Parentheses",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/generate-parentheses/",pattern:"Backtracking with open/close counts",hint:"Add '(' if open<n; add ')' if close<open"},
+    ]
+  },
+  {
+    id:"linkedlist", name:"Linked List", phase:2, importance:"MEDIUM", days:[31,34],
+    subtopics:["Reversal","Two pointers","Merge","Design"],
+    patterns:["Reverse in-place","Fast/slow pointers","Dummy head node"],
+    questions:[
+      {id:57,name:"Reverse Linked List",diff:"Easy",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/reverse-linked-list/",pattern:"Iterative reverse",hint:"prev=None, cur=head; swap next, advance both"},
+      {id:58,name:"Merge Two Sorted Lists",diff:"Easy",companies:["Amazon","Google"],url:"https://leetcode.com/problems/merge-two-sorted-lists/",pattern:"Dummy head merge",hint:"Dummy node; append smaller of l1/l2; attach remainder"},
+      {id:59,name:"Linked List Cycle",diff:"Easy",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/linked-list-cycle/",pattern:"Floyd fast/slow",hint:"fast=slow=head; fast moves 2; if they meet, cycle exists"},
+      {id:60,name:"Reorder List",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/reorder-list/",pattern:"Find mid + reverse + merge",hint:"Find middle with slow/fast; reverse 2nd half; merge alternating"},
+      {id:61,name:"Remove Nth Node From End",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/remove-nth-node-from-end-of-list/",pattern:"Two pointer gap n",hint:"Advance fast n+1 steps; move both; slow.next is the node"},
+      {id:62,name:"Copy List with Random Pointer",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/copy-list-with-random-pointer/",pattern:"HashMap old->new",hint:"Map each node to its copy; second pass assigns next and random"},
+      {id:63,name:"Add Two Numbers",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/add-two-numbers/",pattern:"Carry propagation",hint:"Traverse both lists; sum digits + carry; create new node"},
+      {id:64,name:"Find the Duplicate Number",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/find-the-duplicate-number/",pattern:"Floyd cycle in array",hint:"Phase 1: find meeting point. Phase 2: find cycle entry"},
+      {id:65,name:"LRU Cache",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/lru-cache/",pattern:"DLL + HashMap",hint:"DLL for order; HashMap for O(1) access; move node to front on use"},
+      {id:66,name:"Merge K Sorted Lists",diff:"Hard",companies:["Amazon","Google"],url:"https://leetcode.com/problems/merge-k-sorted-lists/",pattern:"Min heap",hint:"Push first node of each list to min-heap; pop min; push next"},
+      {id:67,name:"Reverse Nodes in K-Group",diff:"Hard",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/reverse-nodes-in-k-group/",pattern:"Grouped reverse",hint:"Check k nodes exist; reverse group; recurse on remainder"},
+    ]
+  },
+  {
+    id:"trees", name:"Trees (BT + BST)", phase:2, importance:"HIGH", days:[35,42],
+    subtopics:["DFS traversals","BFS level order","BST operations","Path problems"],
+    patterns:["Recursive DFS","Level-by-level BFS","BST property check","Path sum accumulation"],
+    questions:[
+      {id:68,name:"Invert Binary Tree",diff:"Easy",companies:["Amazon","Google"],url:"https://leetcode.com/problems/invert-binary-tree/",pattern:"Recursive swap",hint:"Swap left and right; recurse on both children"},
+      {id:69,name:"Maximum Depth of Binary Tree",diff:"Easy",companies:["Amazon","Meta"],url:"https://leetcode.com/problems/maximum-depth-of-binary-tree/",pattern:"DFS max depth",hint:"1 + max(depth(left), depth(right))"},
+      {id:70,name:"Diameter of Binary Tree",diff:"Easy",companies:["Amazon","Meta"],url:"https://leetcode.com/problems/diameter-of-binary-tree/",pattern:"Max left+right path",hint:"At each node, diameter = left depth + right depth; track global max"},
+      {id:71,name:"Balanced Binary Tree",diff:"Easy",companies:["Amazon","Google"],url:"https://leetcode.com/problems/balanced-binary-tree/",pattern:"Height check DFS",hint:"Return -1 on imbalance; abs(lh - rh) > 1 triggers -1"},
+      {id:72,name:"Same Tree",diff:"Easy",companies:["Amazon"],url:"https://leetcode.com/problems/same-tree/",pattern:"Pairwise DFS compare",hint:"Null checks first; then p.val==q.val && same(left) && same(right)"},
+      {id:73,name:"Subtree of Another Tree",diff:"Easy",companies:["Amazon","Meta"],url:"https://leetcode.com/problems/subtree-of-another-tree/",pattern:"Same tree at each node",hint:"For each node in root, check isSameTree(node, subRoot)"},
+      {id:74,name:"Lowest Common Ancestor of BST",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/",pattern:"BST property navigation",hint:"If both < node go left; both > node go right; else current is LCA"},
+      {id:75,name:"Binary Tree Level Order Traversal",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/binary-tree-level-order-traversal/",pattern:"BFS with queue",hint:"Queue; for each level process len(queue) nodes; append children"},
+      {id:76,name:"Binary Tree Right Side View",diff:"Medium",companies:["Amazon","Meta"],url:"https://leetcode.com/problems/binary-tree-right-side-view/",pattern:"BFS last element per level",hint:"Level order; add last element of each level to result"},
+      {id:77,name:"Count Good Nodes in Binary Tree",diff:"Medium",companies:["Google"],url:"https://leetcode.com/problems/count-good-nodes-in-binary-tree/",pattern:"DFS max tracking",hint:"Node is good if val >= max seen so far on path"},
+      {id:78,name:"Validate Binary Search Tree",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/validate-binary-search-tree/",pattern:"Range constraint DFS",hint:"Pass min/max bounds; left subtree max=node.val, right min=node.val"},
+      {id:79,name:"Kth Smallest Element in BST",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/kth-smallest-element-in-a-bst/",pattern:"Inorder traversal",hint:"Inorder gives sorted order; return kth element visited"},
+      {id:80,name:"Construct Binary Tree from Preorder and Inorder",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/",pattern:"Root identification + split",hint:"preorder[0] is root; find in inorder to split left/right"},
+      {id:81,name:"Binary Tree Maximum Path Sum",diff:"Hard",companies:["Amazon","Meta"],url:"https://leetcode.com/problems/binary-tree-maximum-path-sum/",pattern:"Max gain DFS",hint:"At each node: gain = val + max(0,leftGain) + max(0,rightGain); global max"},
+      {id:82,name:"Serialize and Deserialize Binary Tree",diff:"Hard",companies:["Amazon","Google"],url:"https://leetcode.com/problems/serialize-and-deserialize-binary-tree/",pattern:"Preorder with null markers",hint:"Preorder DFS; use '#' for null; deserialize with queue/index"},
+      {id:83,name:"Lowest Common Ancestor of Binary Tree",diff:"Medium",companies:["Amazon","Meta"],url:"https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/",pattern:"Post-order LCA",hint:"Return node if p or q; if both children return non-null, current is LCA"},
+    ]
+  },
+  {
+    id:"heap", name:"Heap / Priority Queue", phase:2, importance:"MEDIUM", days:[43,46],
+    subtopics:["Min heap","Max heap","Top-K","Merge K"],
+    patterns:["Maintain size-K heap","Negate for max heap","Heap + map design"],
+    questions:[
+      {id:84,name:"Kth Largest Element in Array",diff:"Medium",companies:["Amazon","Meta"],url:"https://leetcode.com/problems/kth-largest-element-in-an-array/",pattern:"Min heap size K",hint:"Maintain min-heap of size k; top is kth largest"},
+      {id:85,name:"Last Stone Weight",diff:"Easy",companies:["Amazon"],url:"https://leetcode.com/problems/last-stone-weight/",pattern:"Max heap simulation",hint:"Use max-heap (negate); pop two, push difference if non-zero"},
+      {id:86,name:"K Closest Points to Origin",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/k-closest-points-to-origin/",pattern:"Max heap size K",hint:"Maintain max-heap of size k by distance; evict larger"},
+      {id:87,name:"Task Scheduler",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/task-scheduler/",pattern:"Greedy + heap",hint:"Always process most frequent available task; count idle gaps"},
+      {id:88,name:"Design Twitter",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/design-twitter/",pattern:"Min heap for feed merge",hint:"Merge k user tweet lists; keep 10 most recent with heap"},
+      {id:89,name:"Find Median from Data Stream",diff:"Hard",companies:["Amazon","Google"],url:"https://leetcode.com/problems/find-median-from-data-stream/",pattern:"Two heaps (max+min)",hint:"Max heap for lower half, min heap for upper half; balance sizes"},
+      {id:90,name:"Reorganize String",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/reorganize-string/",pattern:"Max heap greedy",hint:"Always place most frequent remaining char; alternate"},
+    ]
+  },
+  {
+    id:"backtracking", name:"Backtracking", phase:2, importance:"MEDIUM", days:[47,50],
+    subtopics:["Subsets","Permutations","Combination sum","Word search"],
+    patterns:["Choose-explore-unchoose","Pruning duplicates","Grid DFS backtrack"],
+    questions:[
+      {id:91,name:"Subsets",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/subsets/",pattern:"Power set backtrack",hint:"At each index: include or skip; base case when index=n"},
+      {id:92,name:"Combination Sum",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/combination-sum/",pattern:"Repeat-allowed backtrack",hint:"Can reuse element; add to path, recurse with same index"},
+      {id:93,name:"Combination Sum II",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/combination-sum-ii/",pattern:"Skip duplicates backtrack",hint:"Sort; skip same element at same depth level to avoid dups"},
+      {id:94,name:"Permutations",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/permutations/",pattern:"Visited array backtrack",hint:"Track used indices; add all unused at each step"},
+      {id:95,name:"Word Search",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/word-search/",pattern:"Grid DFS + backtrack",hint:"DFS 4 directions; mark visited with '#'; restore on return"},
+      {id:96,name:"Palindrome Partitioning",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/palindrome-partitioning/",pattern:"Partition + palindrome check",hint:"Try each prefix; if palindrome add to path and recurse on suffix"},
+      {id:97,name:"Letter Combinations of Phone Number",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/letter-combinations-of-a-phone-number/",pattern:"Digit-to-letters DFS",hint:"Map digits to chars; for each digit append each char and recurse"},
+      {id:98,name:"N-Queens",diff:"Hard",companies:["Amazon","Google"],url:"https://leetcode.com/problems/n-queens/",pattern:"Row-by-row queen placement",hint:"Use sets for cols, pos-diag, neg-diag; place one queen per row"},
+    ]
+  },
+  {
+    id:"greedy", name:"Greedy", phase:2, importance:"MEDIUM", days:[51,54],
+    subtopics:["Jump game","Scheduling","Interval greedy","String greedy"],
+    patterns:["Local optimal choice","Sort + scan","Interval endpoint sorting"],
+    questions:[
+      {id:99,name:"Jump Game",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/jump-game/",pattern:"Max reach greedy",hint:"Track furthest reachable index; stop if current > max_reach"},
+      {id:100,name:"Jump Game II",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/jump-game-ii/",pattern:"BFS-like level jump",hint:"Track current end and farthest per level; increment jumps at each end"},
+      {id:101,name:"Gas Station",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/gas-station/",pattern:"Circular greedy",hint:"If total gas >= total cost, solution exists; start from where tank goes negative"},
+      {id:102,name:"Hand of Straights",diff:"Medium",companies:["Google"],url:"https://leetcode.com/problems/hand-of-straights/",pattern:"Greedy grouping",hint:"Sort; use counter; form groups starting from smallest"},
+      {id:103,name:"Merge Triplets to Form Target Triplet",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/merge-triplets-to-form-target-triplet/",pattern:"Valid triplet selection",hint:"Skip triplets with any value > target; OR remaining should equal target"},
+      {id:104,name:"Partition Labels",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/partition-labels/",pattern:"Last occurrence greedy",hint:"Track last occurrence of each char; extend partition end greedily"},
+      {id:105,name:"Valid Parenthesis String",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/valid-parenthesis-string/",pattern:"Min/max open count",hint:"Track lo (min open) and hi (max open); must keep hi >= 0 and lo >= 0"},
+    ]
+  },
+  {
+    id:"intervals", name:"Intervals", phase:2, importance:"LOW", days:[55,56],
+    subtopics:["Merge","Insert","Non-overlapping","Meeting rooms"],
+    patterns:["Sort by start","Sweep line","Greedy end point"],
+    questions:[
+      {id:106,name:"Insert Interval",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/insert-interval/",pattern:"Three-phase scan",hint:"Add all intervals before new; merge overlapping; add remaining"},
+      {id:107,name:"Merge Intervals",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/merge-intervals/",pattern:"Sort + merge",hint:"Sort by start; if cur.start <= prev.end, extend prev.end"},
+      {id:108,name:"Non-overlapping Intervals",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/non-overlapping-intervals/",pattern:"Greedy end sort",hint:"Sort by end; keep interval with earlier end; count removed"},
+      {id:109,name:"Meeting Rooms",diff:"Easy",companies:["Meta","Microsoft"],url:"https://leetcode.com/problems/meeting-rooms/",pattern:"Sort and check overlap",hint:"Sort by start; if any start < prev end, return false",is_premium:true},
+      {id:110,name:"Meeting Rooms II",diff:"Medium",companies:["Meta","Microsoft"],url:"https://leetcode.com/problems/meeting-rooms-ii/",pattern:"Min heap room count",hint:"Sort by start; min-heap of end times; pop if earliest end <= start",is_premium:true},
+    ]
+  },
+  {
+    id:"graphs", name:"Graphs (BFS/DFS)", phase:3, importance:"HIGH", days:[61,68],
+    subtopics:["Islands/components","BFS shortest path","DFS cycle detection","Topological sort"],
+    patterns:["Visited grid marking","BFS level expansion","Union Find","Cycle via colors"],
+    questions:[
+      {id:111,name:"Number of Islands",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/number-of-islands/",pattern:"DFS island flood fill",hint:"DFS on '1'; mark visited by setting to '0'; count components"},
+      {id:112,name:"Clone Graph",diff:"Medium",companies:["Amazon","Meta"],url:"https://leetcode.com/problems/clone-graph/",pattern:"BFS with HashMap",hint:"Map original to clone; BFS neighbors; clone if not mapped"},
+      {id:113,name:"Max Area of Island",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/max-area-of-island/",pattern:"DFS area accumulation",hint:"DFS returns 1 + sum of all adjacent land cells"},
+      {id:114,name:"Pacific Atlantic Water Flow",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/pacific-atlantic-water-flow/",pattern:"Reverse BFS from coasts",hint:"BFS backwards from both oceans; cells reachable by both = answer"},
+      {id:115,name:"Surrounded Regions",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/surrounded-regions/",pattern:"DFS from border O's",hint:"Mark border-connected O's safe; flip remaining O's to X"},
+      {id:116,name:"Rotting Oranges",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/rotting-oranges/",pattern:"Multi-source BFS",hint:"Start BFS from all rotten oranges simultaneously; count minutes"},
+      {id:117,name:"Walls and Gates",diff:"Medium",companies:["Meta","Google"],url:"https://leetcode.com/problems/walls-and-gates/",pattern:"Multi-source BFS from gates",hint:"BFS from all gates (0s) simultaneously; fill with distance",is_premium:true},
+      {id:118,name:"Course Schedule",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/course-schedule/",pattern:"Cycle detection DFS/Kahn's",hint:"Topological sort; if cycle exists course can't complete"},
+      {id:119,name:"Course Schedule II",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/course-schedule-ii/",pattern:"Topological ordering",hint:"Kahn's BFS: in-degree zero queue; append to result"},
+      {id:120,name:"Redundant Connection",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/redundant-connection/",pattern:"Union Find",hint:"Use DSU; if both nodes already in same set, this edge is redundant"},
+      {id:121,name:"Number of Connected Components",diff:"Medium",companies:["LinkedIn","Amazon"],url:"https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/",pattern:"Union Find / DFS count",hint:"DFS or DSU; count distinct component roots",is_premium:true},
+      {id:122,name:"Graph Valid Tree",diff:"Medium",companies:["LinkedIn","Google"],url:"https://leetcode.com/problems/graph-valid-tree/",pattern:"n-1 edges + no cycle",hint:"Tree iff n-1 edges and connected; use DSU to detect cycle",is_premium:true},
+      {id:123,name:"Word Ladder",diff:"Hard",companies:["Amazon","Google"],url:"https://leetcode.com/problems/word-ladder/",pattern:"BFS word transformation",hint:"BFS with one-letter-change neighbors; use word set for O(1) lookup"},
+    ]
+  },
+  {
+    id:"advgraphs", name:"Advanced Graphs", phase:3, importance:"LOW", days:[69,71],
+    subtopics:["Dijkstra","Bellman-Ford","Prim/Kruskal","Topological sort"],
+    patterns:["Priority queue Dijkstra","Bellman-Ford relaxation","MST greedy"],
+    questions:[
+      {id:124,name:"Network Delay Time",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/network-delay-time/",pattern:"Dijkstra SSSP",hint:"Priority queue (dist, node); relax neighbors; return max dist"},
+      {id:125,name:"Cheapest Flights Within K Stops",diff:"Medium",companies:["Amazon","Airbnb"],url:"https://leetcode.com/problems/cheapest-flights-within-k-stops/",pattern:"Bellman-Ford K iterations",hint:"K+1 rounds of edge relaxation; track cost to each node"},
+      {id:126,name:"Min Cost to Connect All Points",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/min-cost-to-connect-all-points/",pattern:"Prim's MST",hint:"Greedy add cheapest edge to MST using min heap"},
+      {id:127,name:"Reconstruct Itinerary",diff:"Hard",companies:["Amazon","Google"],url:"https://leetcode.com/problems/reconstruct-itinerary/",pattern:"Hierholzer Eulerian path",hint:"DFS with sorted adjacency; append to path on backtrack"},
+      {id:128,name:"Swim in Rising Water",diff:"Hard",companies:["Google"],url:"https://leetcode.com/problems/swim-in-rising-water/",pattern:"Binary search + BFS / Dijkstra",hint:"Min-heap: minimize max elevation on path to bottom-right"},
+      {id:129,name:"Alien Dictionary",diff:"Hard",companies:["Meta","Amazon"],url:"https://leetcode.com/problems/alien-dictionary/",pattern:"Topological sort from char order",hint:"Build graph from adjacent word pairs; topo sort; detect cycle",is_premium:true},
+    ]
+  },
+  {
+    id:"dp1d", name:"1-D Dynamic Programming", phase:3, importance:"HIGH", days:[72,78],
+    subtopics:["Fibonacci","House robber","LIS","Palindromic substrings"],
+    patterns:["dp[i] from previous states","Max/min over choices","Subsequence DP"],
+    questions:[
+      {id:130,name:"Climbing Stairs",diff:"Easy",companies:["Amazon","Google"],url:"https://leetcode.com/problems/climbing-stairs/",pattern:"Fibonacci DP",hint:"dp[i] = dp[i-1] + dp[i-2]"},
+      {id:131,name:"House Robber",diff:"Medium",companies:["Amazon","Airbnb"],url:"https://leetcode.com/problems/house-robber/",pattern:"Skip-or-take DP",hint:"dp[i] = max(dp[i-1], dp[i-2] + nums[i])"},
+      {id:132,name:"House Robber II",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/house-robber-ii/",pattern:"Circular array DP",hint:"Run House Robber twice: [0..n-2] and [1..n-1]; take max"},
+      {id:133,name:"Longest Palindromic Substring",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/longest-palindromic-substring/",pattern:"Expand around center",hint:"For each char and gap, expand outward while palindrome"},
+      {id:134,name:"Palindromic Substrings",diff:"Medium",companies:["Amazon","Meta"],url:"https://leetcode.com/problems/palindromic-substrings/",pattern:"Expand and count",hint:"Expand around each center; count valid palindromes"},
+      {id:135,name:"Decode Ways",diff:"Medium",companies:["Amazon","Meta"],url:"https://leetcode.com/problems/decode-ways/",pattern:"DP single/double decode",hint:"dp[i] += dp[i-1] if valid 1-digit; dp[i-2] if valid 2-digit"},
+      {id:136,name:"Coin Change",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/coin-change/",pattern:"Bottom-up amount DP",hint:"dp[amount] = min over coins of 1 + dp[amount - coin]"},
+      {id:137,name:"Maximum Product Subarray",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/maximum-product-subarray/",pattern:"Track min and max",hint:"Negative flips max and min; track both dp_max and dp_min"},
+      {id:138,name:"Word Break",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/word-break/",pattern:"Reachability DP",hint:"dp[i] = True if dp[j] and s[j:i] in wordDict for some j"},
+      {id:139,name:"Longest Increasing Subsequence",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/longest-increasing-subsequence/",pattern:"DP + patience sort",hint:"dp[i] = max LIS ending at i; binary search for O(n log n)"},
+      {id:140,name:"Partition Equal Subset Sum",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/partition-equal-subset-sum/",pattern:"0/1 knapsack DP",hint:"Find subset summing to total/2; dp[j] = dp[j] or dp[j-num]"},
+      {id:141,name:"Min Cost Climbing Stairs",diff:"Easy",companies:["Amazon"],url:"https://leetcode.com/problems/min-cost-climbing-stairs/",pattern:"DP min cost",hint:"dp[i] = cost[i] + min(dp[i-1], dp[i-2])"},
+    ]
+  },
+  {
+    id:"dp2d", name:"2-D Dynamic Programming", phase:3, importance:"HIGH", days:[79,83],
+    subtopics:["Grid DP","String DP","LCS","Edit distance"],
+    patterns:["dp[i][j] from neighbors","Match/mismatch transition","Subsequence grid DP"],
+    questions:[
+      {id:142,name:"Unique Paths",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/unique-paths/",pattern:"Grid path DP",hint:"dp[i][j] = dp[i-1][j] + dp[i][j-1]; first row/col = 1"},
+      {id:143,name:"Longest Common Subsequence",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/longest-common-subsequence/",pattern:"LCS grid DP",hint:"If chars match: dp[i][j] = 1 + dp[i-1][j-1]; else max of skip"},
+      {id:144,name:"Best Time to Buy and Sell Stock with Cooldown",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-cooldown/",pattern:"State machine DP",hint:"States: hold, sold, rest; transition between days"},
+      {id:145,name:"Coin Change II",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/coin-change-ii/",pattern:"Unbounded knapsack",hint:"dp[coin][amount] builds on previous coin row"},
+      {id:146,name:"Target Sum",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/target-sum/",pattern:"Subset sum DP",hint:"Add/subtract each num; dp[i][sum+offset] counts ways"},
+      {id:147,name:"Interleaving String",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/interleaving-string/",pattern:"2D string DP",hint:"dp[i][j]: s1[:i] and s2[:j] can form s3[:i+j]"},
+      {id:148,name:"Longest Increasing Path in Matrix",diff:"Hard",companies:["Amazon","Google"],url:"https://leetcode.com/problems/longest-increasing-path-in-a-matrix/",pattern:"DFS + memoization",hint:"DFS from each cell; memo[r][c] = longest path starting here"},
+      {id:149,name:"Distinct Subsequences",diff:"Hard",companies:["Amazon","Meta"],url:"https://leetcode.com/problems/distinct-subsequences/",pattern:"Count matches DP",hint:"dp[i][j] = ways to form t[:j] from s[:i]"},
+      {id:150,name:"Edit Distance",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/edit-distance/",pattern:"Min operations DP",hint:"If match: dp[i][j]=dp[i-1][j-1]; else 1+min(insert,delete,replace)"},
+      {id:151,name:"Burst Balloons",diff:"Hard",companies:["Amazon","Google"],url:"https://leetcode.com/problems/burst-balloons/",pattern:"Interval DP",hint:"dp[l][r]: max coins bursting all in [l,r]; try each as last burst"},
+      {id:152,name:"Regular Expression Matching",diff:"Hard",companies:["Amazon","Google"],url:"https://leetcode.com/problems/regular-expression-matching/",pattern:"2D regex DP",hint:"Handle '.' match and '*' zero/one-or-more cases"},
+    ]
+  },
+  {
+    id:"tries", name:"Tries", phase:3, importance:"LOW", days:[84,85],
+    subtopics:["Insert","Search","Prefix search","Word search II"],
+    patterns:["TrieNode children map","Prefix tree traversal","DFS with trie"],
+    questions:[
+      {id:153,name:"Implement Trie (Prefix Tree)",diff:"Medium",companies:["Amazon","Google"],url:"https://leetcode.com/problems/implement-trie-prefix-tree/",pattern:"TrieNode insert/search",hint:"Each node has children dict and isEnd flag"},
+      {id:154,name:"Design Add and Search Words Data Structure",diff:"Medium",companies:["Meta"],url:"https://leetcode.com/problems/design-add-and-search-words-data-structure/",pattern:"Trie with wildcard DFS",hint:"On '.', recurse into all children; normal chars go to specific child"},
+      {id:155,name:"Word Search II",diff:"Hard",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/word-search-ii/",pattern:"Trie + backtracking",hint:"Build trie from words; DFS grid using trie to prune early"},
+    ]
+  },
+  {
+    id:"bitmanip", name:"Bit Manipulation", phase:3, importance:"LOW", days:[86,87],
+    subtopics:["XOR tricks","Bit masking","Count bits"],
+    patterns:["XOR cancel pairs","n & (n-1) removes last bit","Subset via bit mask"],
+    questions:[
+      {id:156,name:"Single Number",diff:"Easy",companies:["Amazon","Apple"],url:"https://leetcode.com/problems/single-number/",pattern:"XOR cancellation",hint:"XOR all numbers; pairs cancel to 0; lone number remains"},
+      {id:157,name:"Number of 1 Bits",diff:"Easy",companies:["Amazon","Apple"],url:"https://leetcode.com/problems/number-of-1-bits/",pattern:"n & (n-1) trick",hint:"n & (n-1) removes lowest set bit; count iterations until 0"},
+      {id:158,name:"Counting Bits",diff:"Easy",companies:["Amazon","Google"],url:"https://leetcode.com/problems/counting-bits/",pattern:"DP offset pattern",hint:"dp[i] = dp[i >> 1] + (i & 1)"},
+      {id:159,name:"Reverse Bits",diff:"Easy",companies:["Apple","Amazon"],url:"https://leetcode.com/problems/reverse-bits/",pattern:"Bit shift reversal",hint:"Shift result left, OR with LSB of n, shift n right; 32 times"},
+      {id:160,name:"Missing Number",diff:"Easy",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/missing-number/",pattern:"XOR or sum formula",hint:"XOR 0..n with all elements; missing number remains"},
+      {id:161,name:"Sum of Two Integers",diff:"Medium",companies:["Amazon","Microsoft"],url:"https://leetcode.com/problems/sum-of-two-integers/",pattern:"XOR + carry",hint:"a^b = sum without carry; (a&b)<<1 = carry; repeat"},
+      {id:162,name:"Reverse Integer",diff:"Medium",companies:["Amazon"],url:"https://leetcode.com/problems/reverse-integer/",pattern:"Digit extraction",hint:"Pop last digit with %10; push with *10; check overflow"},
+    ]
+  },
+];
+
+// ===================== 90-DAY PLAN =====================
+const DAY_PLAN = (function(){
+const plan = [];
+// Phase 1: Days 1-30
+// Arrays: days 1-8, Two Pointers: 9-12, Sliding: 13-16, Stack: 17-20, BinarySearch: 21-25, Recursion: 26-28
+const p1 = [
+  {d:1,topic:"Arrays & Hashing",type:"A",qids:[1,2,3,4]},
+  {d:2,topic:"Arrays & Hashing",type:"A",qids:[5,6,7,8]},
+  {d:3,topic:"Arrays & Hashing",type:"B",qids:[9,10,11,15]},
+  {d:4,topic:"Arrays & Hashing",type:"B",qids:[12,13,14,20]},
+  {d:5,topic:"Arrays & Hashing",type:"B",qids:[16,17,18,19]},
+  {d:6,topic:"Arrays & Hashing",type:"B",qids:[3,10,15,20]},
+  {d:7,topic:"CHECKPOINT",type:"A",qids:[1,5,10,15,20],note:"Week 1 Checkpoint — redo 5 hardest"},
+  {d:8,topic:"Arrays & Hashing",type:"B",qids:[7,12,8,6]},
+  {d:9,topic:"Two Pointers",type:"A",qids:[21,22,23,24]},
+  {d:10,topic:"Two Pointers",type:"A",qids:[26,27,28,25]},
+  {d:11,topic:"Two Pointers",type:"B",qids:[23,24,25,22]},
+  {d:12,topic:"Two Pointers",type:"B",qids:[21,26,27,25]},
+  {d:13,topic:"Sliding Window",type:"A",qids:[29,30,31,32]},
+  {d:14,topic:"PHASE CHECK",type:"C",qids:[1,10,22,30],note:"Phase 1 Mid-Check"},
+  {d:15,topic:"Sliding Window",type:"B",qids:[30,31,35,33]},
+  {d:16,topic:"Sliding Window",type:"B",qids:[32,36,34,33]},
+  {d:17,topic:"Stack",type:"A",qids:[37,38,39,40]},
+  {d:18,topic:"Stack",type:"A",qids:[41,43,44,42]},
+  {d:19,topic:"Stack",type:"B",qids:[39,40,42,43]},
+  {d:20,topic:"Stack",type:"B",qids:[37,41,44,42]},
+  {d:21,topic:"Binary Search",type:"A",qids:[45,46,47,48]},
+  {d:22,topic:"Binary Search",type:"A",qids:[49,50,51,52]},
+  {d:23,topic:"Binary Search",type:"B",qids:[47,48,49,52]},
+  {d:24,topic:"Binary Search",type:"B",qids:[46,50,51,52]},
+  {d:25,topic:"Binary Search",type:"B",qids:[45,47,49,52]},
+  {d:26,topic:"Recursion Basics",type:"A",qids:[53,54,55,56]},
+  {d:27,topic:"Recursion Basics",type:"B",qids:[53,56,55,54]},
+  {d:28,topic:"Recursion Basics",type:"B",qids:[56,55,53,54]},
+  {d:29,topic:"REVISION",type:"C",qids:[5,10,33,42],note:"Revision — revisit flagged problems"},
+  {d:30,topic:"PHASE 1 MOCK",type:"D",qids:[1,30,42],note:"Phase 1 Complete — 6 mixed problems in 2hrs"},
+];
+// Phase 2: Days 31-60
+const p2 = [
+  {d:31,topic:"Linked List",type:"A",qids:[57,58,59,60]},
+  {d:32,topic:"Linked List",type:"A",qids:[61,62,63,64]},
+  {d:33,topic:"Linked List",type:"B",qids:[60,62,65,66]},
+  {d:34,topic:"Linked List",type:"B",qids:[61,63,67,65]},
+  {d:35,topic:"Trees",type:"A",qids:[68,69,70,71]},
+  {d:36,topic:"Trees",type:"A",qids:[72,73,74,75]},
+  {d:37,topic:"Trees",type:"B",qids:[76,77,78,79]},
+  {d:38,topic:"Trees",type:"B",qids:[80,83,74,81]},
+  {d:39,topic:"Trees",type:"B",qids:[82,75,76,81]},
+  {d:40,topic:"Trees",type:"B",qids:[78,79,80,82]},
+  {d:41,topic:"Trees REVISION",type:"C",qids:[70,75,81,82],note:"Revision — tree hard problems"},
+  {d:42,topic:"Trees",type:"B",qids:[83,80,81,82]},
+  {d:43,topic:"Heap/PQ",type:"A",qids:[84,85,86,87]},
+  {d:44,topic:"Heap/PQ",type:"A",qids:[88,89,90,87]},
+  {d:45,topic:"Heap/PQ",type:"B",qids:[84,86,89,90]},
+  {d:46,topic:"Heap/PQ",type:"B",qids:[87,88,89,85]},
+  {d:47,topic:"Backtracking",type:"A",qids:[91,92,93,94]},
+  {d:48,topic:"Backtracking",type:"A",qids:[95,96,97,98]},
+  {d:49,topic:"Backtracking",type:"B",qids:[92,95,96,98]},
+  {d:50,topic:"Backtracking",type:"B",qids:[91,93,97,98]},
+  {d:51,topic:"Greedy",type:"A",qids:[99,100,101,102]},
+  {d:52,topic:"Greedy",type:"A",qids:[103,104,105,101]},
+  {d:53,topic:"Greedy",type:"B",qids:[99,100,104,105]},
+  {d:54,topic:"Greedy",type:"B",qids:[101,103,105,100]},
+  {d:55,topic:"Intervals",type:"A",qids:[106,107,108,109]},
+  {d:56,topic:"Intervals",type:"B",qids:[109,110,107,108]},
+  {d:57,topic:"REVISION",type:"C",qids:[66,81,98,105],note:"Revision — hard problems from Phase 2"},
+  {d:58,topic:"REVISION",type:"C",qids:[65,89,96,110],note:"Revision — flagged problems"},
+  {d:59,topic:"MOCK TEST",type:"D",qids:[60,84,98],note:"Mock test — 1hr30"},
+  {d:60,topic:"PHASE 2 MOCK",type:"D",qids:[65,89,105],note:"Phase 2 Complete — 5 problems in 2.5hrs"},
+];
+// Phase 3: Days 61-90
+const p3 = [
+  {d:61,topic:"Graphs",type:"A",qids:[111,112,113,114]},
+  {d:62,topic:"Graphs",type:"A",qids:[115,116,117,118]},
+  {d:63,topic:"Graphs",type:"B",qids:[119,120,121,122]},
+  {d:64,topic:"Graphs",type:"B",qids:[118,119,123,116]},
+  {d:65,topic:"Graphs",type:"B",qids:[114,117,120,123]},
+  {d:66,topic:"Graphs",type:"B",qids:[121,122,118,123]},
+  {d:67,topic:"Graphs REVISION",type:"C",qids:[118,119,123,122],note:"Graph revision"},
+  {d:68,topic:"Graphs",type:"B",qids:[111,113,115,123]},
+  {d:69,topic:"Adv Graphs",type:"A",qids:[124,125,126,127]},
+  {d:70,topic:"Adv Graphs",type:"B",qids:[128,129,124,127]},
+  {d:71,topic:"Adv Graphs",type:"B",qids:[125,126,128,129]},
+  {d:72,topic:"1-D DP",type:"A",qids:[130,131,132,133]},
+  {d:73,topic:"1-D DP",type:"A",qids:[134,135,136,137]},
+  {d:74,topic:"1-D DP",type:"B",qids:[138,139,140,141]},
+  {d:75,topic:"1-D DP",type:"B",qids:[132,135,139,140]},
+  {d:76,topic:"1-D DP REVISION",type:"C",qids:[139,140,133,136],note:"DP revision"},
+  {d:77,topic:"1-D DP",type:"B",qids:[131,133,135,140]},
+  {d:78,topic:"1-D DP",type:"B",qids:[136,137,138,140]},
+  {d:79,topic:"2-D DP",type:"A",qids:[142,143,144,145]},
+  {d:80,topic:"2-D DP",type:"A",qids:[146,147,148,149]},
+  {d:81,topic:"2-D DP",type:"B",qids:[150,151,152,149]},
+  {d:82,topic:"2-D DP",type:"B",qids:[143,148,150,152]},
+  {d:83,topic:"2-D DP REVISION",type:"C",qids:[148,151,152,150],note:"Hard DP revision"},
+  {d:84,topic:"Tries",type:"A",qids:[153,154,155,153]},
+  {d:85,topic:"Tries",type:"B",qids:[153,154,155,154]},
+  {d:86,topic:"Bit Manipulation",type:"A",qids:[156,157,158,159]},
+  {d:87,topic:"Bit Manipulation",type:"B",qids:[160,161,162,156]},
+  {d:88,topic:"MOCK WEEK",type:"D",qids:[111,136,152],note:"Full mock — 90 min"},
+  {d:89,topic:"MOCK WEEK",type:"D",qids:[1,65,139],note:"Final prep mock"},
+  {d:90,topic:"FINAL MOCK",type:"D",qids:[5,30,89],note:"Final Interview Simulation — 3hrs FAANG-style"},
+];
+return [...p1,...p2,...p3];
+})();
+
+// ===================== STATE =====================
+const LS = {
+  get(k,def=null){try{const v=localStorage.getItem(k);return v===null?def:JSON.parse(v)}catch{return def}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+};
+let state = {
+  checked: LS.get('dsa_checked',{}),
+  revisit: LS.get('dsa_revisit',{}),
+  daysDone: LS.get('dsa_days',{}),
+  notes: LS.get('dsa_notes',{}),
+  curStreak: LS.get('dsa_streak',0),
+  bestStreak: LS.get('dsa_best',0),
+  startDay: LS.get('dsa_startday', new Date().toISOString().slice(0,10)),
+};
+
+function save(){
+  LS.set('dsa_checked',state.checked);
+  LS.set('dsa_revisit',state.revisit);
+  LS.set('dsa_days',state.daysDone);
+  LS.set('dsa_notes',state.notes);
+  LS.set('dsa_streak',state.curStreak);
+  LS.set('dsa_best',state.bestStreak);
+  LS.set('dsa_startday',state.startDay);
+}
+
+function getCurrentDayNum(){
+  const start = new Date(state.startDay);
+  const now = new Date();
+  const diff = Math.floor((now - start)/(1000*60*60*24));
+  return Math.min(Math.max(diff+1,1),90);
+}
+
+function getQById(id){ for(const t of TOPICS) for(const q of t.questions) if(q.id===id) return q; return null; }
+function getTopicById(id){ return TOPICS.find(t=>t.id===id); }
+
+function totalSolved(){
+  return Object.values(state.checked).filter(Boolean).length;
+}
+
+function topicSolvedCount(topicId){
+  const t = getTopicById(topicId);
+  if(!t) return {done:0,total:0};
+  const done = t.questions.filter(q=>state.checked[q.id]).length;
+  return {done, total:t.questions.length};
+}
+
+function mediumsSolved(topicId){
+  const t = getTopicById(topicId);
+  if(!t) return 0;
+  return t.questions.filter(q=>q.diff==='Medium'&&state.checked[q.id]).length;
+}
+
+// XP
+const XP_LEVELS=[
+  {name:"Beginner",min:0,max:200},
+  {name:"Learner",min:200,max:500},
+  {name:"Practitioner",min:500,max:1000},
+  {name:"Coder",min:1000,max:2000},
+  {name:"Expert",min:2000,max:3500},
+  {name:"Interview Ready",min:3500,max:9999},
+];
+function getXP(){
+  let xp=0;
+  for(const t of TOPICS) for(const q of t.questions){
+    if(state.checked[q.id]) xp += q.diff==='Easy'?10:q.diff==='Medium'?25:50;
+  }
+  for(const d of Object.keys(state.daysDone)){
+    const day = DAY_PLAN[parseInt(d)-1];
+    if(day && day.type==='C') xp+=20;
+    if(day && day.type==='D') xp+=75;
+  }
+  return xp;
+}
+function getLevel(xp){
+  for(const l of XP_LEVELS) if(xp>=l.min&&xp<l.max) return l;
+  return XP_LEVELS[XP_LEVELS.length-1];
+}
+
+// ===================== RENDER TOP BAR =====================
+function renderTopBar(){
+  const xp = getXP();
+  const level = getLevel(xp);
+  const pct = Math.min(100, Math.round((xp - level.min)/(level.max - level.min)*100));
+  document.getElementById('cur-streak').textContent = state.curStreak;
+  document.getElementById('best-streak').textContent = state.bestStreak;
+  document.getElementById('level-name').textContent = level.name;
+  document.getElementById('xp-val').textContent = xp + ' XP';
+  document.getElementById('xp-fill').style.width = pct+'%';
+  document.getElementById('total-solved').textContent = totalSolved();
+
+  // milestone
+  const milestones = [
+    [3,"🔥 Warming Up"],[7,"⚡ Week Warrior"],[14,"💪 Fortnight Fighter"],
+    [30,"🚀 Phase 1 Conqueror"],[60,"🏆 Phase 2 Master"],[90,"👑 Interview Ready"]
+  ];
+  const badge = document.getElementById('milestone-badge');
+  let shown = null;
+  for(const [days,label] of milestones){ if(state.curStreak>=days) shown={days,label}; }
+  if(shown){badge.textContent=shown.label;badge.classList.add('show');}
+  else badge.classList.remove('show');
+
+  // quote
+  const q = QUOTES[Math.floor(Date.now()/86400000)%QUOTES.length];
+  document.getElementById('daily-quote').textContent = q;
+}
+
+// ===================== RENDER SIDEBAR =====================
+function renderSidebar(){
+  const phases = [
+    {num:1,name:"Phase 1 — Foundation",dates:"Days 1–30",topics:TOPICS.filter(t=>t.phase===1)},
+    {num:2,name:"Phase 2 — Core DSA",dates:"Days 31–60",topics:TOPICS.filter(t=>t.phase===2)},
+    {num:3,name:"Phase 3 — Advanced",dates:"Days 61–90",topics:TOPICS.filter(t=>t.phase===3)},
+  ];
+  let html='';
+  for(const ph of phases){
+    const total = ph.topics.reduce((a,t)=>a+t.questions.length,0);
+    const done = ph.topics.reduce((a,t)=>a+topicSolvedCount(t.id).done,0);
+    const pct = total>0?Math.round(done/total*100):0;
+    html+=`<div class="sidebar-title" style="margin-top:16px">${ph.name}</div>
+    <div class="phase-item">
+      <div class="phase-dates">${ph.dates} · ${done}/${total}</div>
+      <div class="phase-bar"><div class="phase-fill" style="width:${pct}%"></div></div>
+    </div>`;
+    for(const t of ph.topics){
+      const {done:td,total:tt}=topicSolvedCount(t.id);
+      const cls = td===tt&&tt>0?'done':td>0?'in-progress':'';
+      html+=`<div class="topic-sub-item ${cls}" onclick="scrollToTopic('${t.id}')">
+        <span class="dot"></span>${t.name} <span style="margin-left:auto;color:var(--sub);font-size:11px">${td}/${tt}</span>
+      </div>`;
+    }
+  }
+  document.getElementById('sidebar').innerHTML = html;
+}
+
+// ===================== RENDER CALENDAR =====================
+let currentMonth = 1;
+function showMonth(m){
+  currentMonth = m;
+  document.querySelectorAll('.month-tab').forEach((b,i)=>{b.classList.toggle('active',i+1===m)});
+  renderCal();
+}
+
+function renderCal(){
+  const today = getCurrentDayNum();
+  const startDay = (currentMonth-1)*30+1;
+  const endDay = Math.min(currentMonth*30, 90);
+  const grid = document.getElementById('cal-grid');
+  let html='';
+  for(let d=startDay;d<=endDay;d++){
+    const plan = DAY_PLAN[d-1];
+    if(!plan) continue;
+    const done = state.daysDone[d];
+    const isToday = d===today;
+    const missed = !done && d<today;
+    const cls = done?'done':missed?'missed':isToday?'today':'';
+    const typeCls = plan.type;
+    const status = done?'✅':missed?'🔴':'⬜';
+    html+=`<div class="cal-day ${cls}" onclick="openDayPanel(${d})" style="position:relative">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="day-num">Day ${d}</div>
+        <span class="day-type ${typeCls}">${typeCls}</span>
+      </div>
+      <div class="day-topic">${plan.topic}</div>
+      <div class="day-probs">${plan.qids.length} problems</div>
+      <div class="day-status">${status}</div>
+      ${isToday&&!done?`<div class="day-check"><button class="day-check-btn" onclick="event.stopPropagation();markDay(${d})">✓ Done</button></div>`:''}
+    </div>`;
+  }
+  grid.innerHTML = html;
+}
+
+// ===================== RENDER TODAY =====================
+function renderToday(){
+  const today = getCurrentDayNum();
+  document.getElementById('today-day-num').textContent = today;
+  const plan = DAY_PLAN[today-1];
+  if(!plan){document.getElementById('today-content').innerHTML='<p style="color:var(--sub)">No plan for today.</p>';return;}
+  const typeColors = {A:'#22c55e',B:'#f59e0b',C:'#a5b4fc',D:'#ef4444'};
+  const typeNames = {A:'Type A — New Topic',B:'Type B — Continuation',C:'Type C — Revision',D:'Type D — Mock Test'};
+  let probsHtml='';
+  for(const qid of plan.qids){
+    const q = getQById(qid);
+    if(!q) continue;
+    const done = state.checked[q.id];
+    probsHtml+=`<li class="today-prob-item">
+      <span class="diff-dot ${q.diff}"></span>
+      <span class="prob-name" style="${done?'text-decoration:line-through;opacity:.5':''}">${q.name}</span>
+      <span class="prob-co">${(q.companies||[])[0]||''}</span>
+      <a href="${q.url}" target="_blank" style="font-size:11px;padding:2px 6px;background:var(--bg4);border-radius:3px;color:var(--accent2)">↗</a>
+    </li>`;
+  }
+  const note = plan.note?`<div style="background:rgba(124,58,237,.1);border-radius:6px;padding:8px;font-size:12px;color:var(--accent2);margin-bottom:10px">📌 ${plan.note}</div>`:'';
+  
+  // revision queue
+  const flagged = Object.keys(state.revisit).filter(id=>state.revisit[id]);
+  let revHtml='';
+  if(plan.type==='C'&&flagged.length>0){
+    revHtml='<div class="revision-section"><div class="revision-title">🔁 Revision Queue</div>';
+    flagged.slice(0,5).forEach(id=>{const q=getQById(parseInt(id));if(q)revHtml+=`<div style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px"><span class="diff-dot ${q.diff}"></span>${q.name} <a href="${q.url}" target="_blank" style="margin-left:auto;color:var(--accent2);font-size:11px">↗</a></div>`;});
+    revHtml+='</div>';
+  }
+
+  const isDone = state.daysDone[today];
+  document.getElementById('today-content').innerHTML=`
+    ${note}
+    <div class="today-day-info">
+      <div class="today-phase">Phase ${plan.topic.includes('Phase')||plan.topic.includes('MOCK')?'📍 Special Day':'📚 Topic'}</div>
+      <div class="today-topic">${plan.topic}</div>
+      <span class="today-type-badge" style="background:${typeColors[plan.type]}22;color:${typeColors[plan.type]}">${typeNames[plan.type]}</span>
+      <ul class="today-probs-list">${probsHtml}</ul>
+    </div>
+    ${revHtml}
+    <button class="mark-done-btn" ${isDone?'disabled':''} onclick="markDay(${today})">${isDone?'✅ Day Complete!':'✓ Mark Day Complete'}</button>
+    ${today<90?`<div style="margin-top:10px;padding:8px;background:var(--bg3);border-radius:6px;font-size:11px;color:var(--sub)"><b style="color:var(--text)">Tomorrow:</b> ${DAY_PLAN[today].topic} (Day ${today+1})</div>`:''}
+  `;
+}
+
+function markDay(d){
+  state.daysDone[d] = true;
+  // recalc streak
+  let streak=0;
+  for(let i=d;i>=1;i--){
+    const day=DAY_PLAN[i-1];
+    if(day.type==='C'||day.type==='D'||state.daysDone[i]) streak++;
+    else break;
+  }
+  state.curStreak = streak;
+  if(streak>state.bestStreak) state.bestStreak=streak;
+  save();
+  renderTopBar();
+  renderCal();
+  renderToday();
+  showToast('🎉 Day marked complete! Keep it up!');
+}
+
+// ===================== DAY PANEL =====================
+function openDayPanel(d){
+  const plan = DAY_PLAN[d-1];
+  if(!plan) return;
+  const typeNames={A:'New Topic',B:'Continuation',C:'Revision',D:'Mock Test'};
+  let probsHtml='';
+  for(const qid of plan.qids){
+    const q=getQById(qid);
+    if(!q) continue;
+    const done=state.checked[q.id];
+    probsHtml+=`<div style="padding:8px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;font-size:13px">
+      <input type="checkbox" ${done?'checked':''} onchange="toggleQ(${q.id},this.checked)" style="accent-color:var(--accent);width:15px;height:15px">
+      <span class="diff-dot ${q.diff}"></span>
+      <span style="${done?'text-decoration:line-through;opacity:.5':''};flex:1">${q.name}</span>
+      <span style="font-size:10px;padding:1px 5px;background:var(--bg4);border-radius:3px;color:var(--sub)">${(q.companies||[])[0]||''}</span>
+      <a href="${q.url}" target="_blank" style="color:var(--accent2);font-size:11px">↗</a>
+    </div>`;
+  }
+  const saved = state.notes[d]||'';
+  document.getElementById('day-panel-content').innerHTML=`
+    <div class="panel-title">Day ${d} — ${plan.topic}</div>
+    <div class="panel-sub">Type ${plan.type}: ${typeNames[plan.type]} ${plan.note?'· '+plan.note:''}</div>
+    <div class="panel-section">
+      <div class="panel-section-title">Problems</div>
+      ${probsHtml}
+    </div>
+    <div class="panel-section">
+      <div class="panel-section-title">Notes</div>
+      <textarea class="notes-area" id="note-area-${d}" placeholder="Write your notes, patterns learned, bugs encountered...">${saved}</textarea>
+      <button class="save-note-btn" onclick="saveNote(${d})">Save Note</button>
+    </div>
+  `;
+  document.getElementById('day-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+}
+function closeDayPanel(){
+  document.getElementById('day-panel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+function saveNote(d){
+  const v=document.getElementById('note-area-'+d)?.value||'';
+  state.notes[d]=v;
+  save();
+  showToast('Note saved!');
+}
+
+// ===================== RENDER TOPICS =====================
+function renderTopics(){
+  const pf=document.getElementById('filter-phase').value;
+  const imf=document.getElementById('filter-importance').value;
+  const df=document.getElementById('filter-diff').value;
+  const sf=document.getElementById('filter-status').value;
+  const container=document.getElementById('topics-container');
+  let html='';
+  for(const t of TOPICS){
+    if(pf&&t.phase!=parseInt(pf)) continue;
+    if(imf&&t.importance!==imf) continue;
+    const {done,total}=topicSolvedCount(t.id);
+    const pct=total>0?Math.round(done/total*100):0;
+    let qrows='';
+    let qcount=0;
+    for(const q of t.questions){
+      if(df&&q.diff!==df) continue;
+      if(sf==='done'&&!state.checked[q.id]) continue;
+      if(sf==='pending'&&state.checked[q.id]) continue;
+      if(sf==='revisit'&&!state.revisit[q.id]) continue;
+      qcount++;
+      const locked = q.diff==='Hard' && mediumsSolved(t.id)<3 && !state.checked[q.id];
+      const revisitFlagged = state.revisit[q.id];
+      qrows+=`<tr class="prob-row">
+        <td><input type="checkbox" class="prob-cb" ${state.checked[q.id]?'checked':''} ${locked?'disabled':''} onchange="toggleQ(${q.id},this.checked)"></td>
+        <td><a href="${q.url}" target="_blank" style="color:${state.checked[q.id]?'var(--sub)':'var(--text)'};${state.checked[q.id]?'text-decoration:line-through':''}">${q.name}</a>${q.is_premium?'<span class="premium-badge" style="margin-left:4px">💰 Premium</span>':''}</td>
+        <td><span class="diff-badge ${q.diff} ${locked?'locked':''}">${locked?'🔒 ':''} ${q.diff}</span></td>
+        <td>${(q.companies||[]).map(c=>`<span class="co-badge">${c}</span>`).join('')}</td>
+        <td>
+          <button class="hint-btn" onclick="toggleHint(${q.id})">💡 Hint</button>
+          <button class="revisit-btn ${revisitFlagged?'flagged':''}" onclick="toggleRevisit(${q.id})" title="Flag for Saturday revision">🔁</button>
+        </td>
+      </tr>
+      <tr><td colspan="5"><div class="hint-box" id="hint-${q.id}">${q.hint||'Think about the pattern for this problem type.'}</div></td></tr>`;
+    }
+    if(!qrows&&(df||sf)) continue;
+    html+=`<div class="topic-accordion" id="acc-${t.id}">
+      <div class="topic-header" onclick="toggleAccordion('${t.id}')">
+        <span class="topic-title">${t.name}</span>
+        <span class="importance-badge ${t.importance}">${t.importance}</span>
+        <span class="topic-meta">Phase ${t.phase} · Days ${t.days[0]}–${t.days[1]}</span>
+        <div class="topic-progress-bar"><div class="topic-progress-fill" style="width:${pct}%"></div></div>
+        <span class="topic-pct">${done}/${total}</span>
+        <span class="accordion-chevron">▾</span>
+      </div>
+      <div class="topic-body">
+        <div class="subtopic-tags">${(t.subtopics||[]).map(s=>`<span class="subtopic-tag">${s}</span>`).join('')}</div>
+        <div class="pattern-tags">${(t.patterns||[]).map(p=>`<span class="pattern-tag">⚡ ${p}</span>`).join('')}</div>
+        ${locked_count(t)?`<div style="font-size:11px;color:var(--sub);margin-bottom:8px">🔒 ${locked_count(t)} Hard problem${locked_count(t)>1?'s':''} locked — complete 3 Mediums to unlock</div>`:''}
+        <table class="prob-table">
+          <thead><tr><th>✓</th><th>Problem</th><th>Diff</th><th>Companies</th><th>Tools</th></tr></thead>
+          <tbody>${qrows||'<tr><td colspan="5" style="color:var(--sub);font-size:12px;text-align:center;padding:12px">No problems match filter.</td></tr>'}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }
+  container.innerHTML = html||'<div class="empty-state"><div class="icon">🔍</div>No topics match your filters.</div>';
+}
+
+function locked_count(t){
+  return t.questions.filter(q=>q.diff==='Hard'&&mediumsSolved(t.id)<3&&!state.checked[q.id]).length;
+}
+
+function toggleAccordion(id){
+  document.getElementById('acc-'+id)?.classList.toggle('open');
+}
+function expandAll(){
+  document.querySelectorAll('.topic-accordion').forEach(el=>el.classList.add('open'));
+}
+function filterTopics(){ renderTopics(); }
+function scrollToTopic(id){
+  switchTab('topics');
+  setTimeout(()=>{
+    const el=document.getElementById('acc-'+id);
+    if(el){el.scrollIntoView({behavior:'smooth'});el.classList.add('open');}
+  },100);
+}
+
+function toggleQ(id,val){
+  state.checked[id]=val;
+  save();
+  renderTopBar();
+  renderSidebar();
+  renderToday();
+  renderProgress();
+  if(val) showToast('+' + (getQById(id)?.diff==='Easy'?10:getQById(id)?.diff==='Medium'?25:50) + ' XP earned!');
+}
+
+function toggleHint(id){
+  const box=document.getElementById('hint-'+id);
+  if(box) box.classList.toggle('show');
+}
+function toggleRevisit(id){
+  state.revisit[id]=!state.revisit[id];
+  save();
+  renderTopics();
+  showToast(state.revisit[id]?'Added to revision queue':'Removed from revision queue');
+}
+
+// ===================== RENDER PROGRESS =====================
+function renderProgress(){
+  const total=225;
+  const solved=totalSolved();
+  const easy=TOPICS.reduce((a,t)=>a+t.questions.filter(q=>q.diff==='Easy'&&state.checked[q.id]).length,0);
+  const med=TOPICS.reduce((a,t)=>a+t.questions.filter(q=>q.diff==='Medium'&&state.checked[q.id]).length,0);
+  const hard=TOPICS.reduce((a,t)=>a+t.questions.filter(q=>q.diff==='Hard'&&state.checked[q.id]).length,0);
+  const xp=getXP();
+  const today=getCurrentDayNum();
+  const daysActive=Object.keys(state.daysDone).length;
+
+  document.getElementById('stats-grid').innerHTML=`
+    <div class="stat-card accent"><div class="label">Total Solved</div><div class="value" style="color:var(--accent2)">${solved}</div><div class="sub">of ${total} problems</div></div>
+    <div class="stat-card"><div class="label">Easy Solved</div><div class="value" style="color:var(--easy)">${easy}</div></div>
+    <div class="stat-card"><div class="label">Medium Solved</div><div class="value" style="color:var(--medium)">${med}</div></div>
+    <div class="stat-card"><div class="label">Hard Solved</div><div class="value" style="color:var(--hard)">${hard}</div></div>
+    <div class="stat-card"><div class="label">Current Streak</div><div class="value" style="color:var(--accent2)">${state.curStreak}🔥</div></div>
+    <div class="stat-card"><div class="label">Best Streak</div><div class="value">${state.bestStreak}⚡</div></div>
+    <div class="stat-card"><div class="label">Days Active</div><div class="value">${daysActive}</div><div class="sub">of ${today} elapsed</div></div>
+    <div class="stat-card accent"><div class="label">Total XP</div><div class="value" style="color:var(--gold)">${xp}</div><div class="sub">${getLevel(xp).name}</div></div>
+  `;
+
+  // bar chart
+  let bars='';
+  for(const t of TOPICS){
+    const {done,total:tt}=topicSolvedCount(t.id);
+    const h=tt>0?Math.max(4,Math.round(done/tt*90)):2;
+    const color=t.importance==='HIGH'?'var(--accent)':t.importance==='MEDIUM'?'var(--medium)':'var(--easy)';
+    bars+=`<div class="bar-group"><div class="bar" style="height:${h}px;background:${color}" title="${t.name}: ${done}/${tt}"></div><div class="bar-label">${t.name.split(' ')[0]}</div></div>`;
+  }
+  document.getElementById('bar-chart').innerHTML=bars;
+
+  // checkpoints
+  const cps=[
+    {day:7,name:"Week 1 Checkpoint",icon:"🎯"},
+    {day:14,name:"Phase 1 Mid-Check",icon:"📋"},
+    {day:30,name:"Phase 1 Complete",icon:"🚀"},
+    {day:60,name:"Phase 2 Complete",icon:"🏆"},
+    {day:90,name:"Final Simulation",icon:"👑"},
+  ];
+  document.getElementById('checkpoints-list').innerHTML=cps.map(c=>{
+    const done=state.daysDone[c.day];
+    const overdue=today>c.day&&!done;
+    const upcoming=!done&&!overdue;
+    const status=done?'✅ Done':overdue?`❌ Day ${c.day} missed`:`⏳ In ${c.day-today} days`;
+    const cls=done?'done':overdue?'overdue':'upcoming';
+    return `<div class="checkpoint-card"><span class="checkpoint-icon">${c.icon}</span><div class="checkpoint-info"><div class="name">${c.name}</div><div class="days">Day ${c.day}</div></div><div class="checkpoint-status ${cls}">${status}</div></div>`;
+  }).join('');
+
+  // weak areas
+  const weak=TOPICS.filter(t=>{const{done,total:tt}=topicSolvedCount(t.id);return tt>0&&done/tt<0.5;});
+  document.getElementById('weak-list').innerHTML=weak.length?weak.map(t=>{const{done,total:tt}=topicSolvedCount(t.id);return `<li class="weak-item"><span>${t.name}</span><span class="weak-pct">${Math.round(done/tt*100)}%</span></li>`;}).join(''):'<li style="color:var(--easy);font-size:13px;padding:8px 0">No weak areas — great job! 🎉</li>';
+
+  // weekly summary
+  const weekStart=Math.max(1,today-6);
+  const weekProbs=[];
+  for(let d=weekStart;d<=today;d++){
+    const plan=DAY_PLAN[d-1];
+    if(plan) weekProbs.push(...plan.qids.map(id=>getQById(id)).filter(Boolean));
+  }
+  const wSolved=weekProbs.filter(q=>state.checked[q.id]).length;
+  const wRevisit=weekProbs.filter(q=>state.revisit[q.id]).length;
+  document.getElementById('weekly-summary').innerHTML=`
+    <div class="summary-grid">
+      <div class="summary-stat"><div class="num">${weekProbs.length}</div><div class="lbl">Attempted</div></div>
+      <div class="summary-stat"><div class="num" style="color:var(--easy)">${wSolved}</div><div class="lbl">Solved</div></div>
+      <div class="summary-stat"><div class="num" style="color:var(--medium)">${wRevisit}</div><div class="lbl">Flagged</div></div>
+      <div class="summary-stat"><div class="num" style="color:var(--accent2)">${Object.keys(state.daysDone).filter(d=>parseInt(d)>=weekStart&&parseInt(d)<=today).length}</div><div class="lbl">Days Done</div></div>
+    </div>`;
+}
+
+// ===================== UTIL =====================
+function switchTab(name){
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>{b.classList.toggle('active',['roadmap','topics','progress'][i]===name)});
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='topics') renderTopics();
+  if(name==='progress') renderProgress();
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function exportProgress(){
+  const data={
+    exported: new Date().toISOString(),
+    solved: Object.keys(state.checked).filter(k=>state.checked[k]).map(id=>{const q=getQById(parseInt(id));return q?{id,name:q.name,diff:q.diff}:null}).filter(Boolean),
+    streak: state.curStreak,
+    xp: getXP(),
+    level: getLevel(getXP()).name,
+  };
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dsa_progress.json';a.click();
+}
+
+function confirmReset(){
+  if(confirm('Reset ALL progress? This cannot be undone.')){
+    state={checked:{},revisit:{},daysDone:{},notes:{},curStreak:0,bestStreak:0,startDay:new Date().toISOString().slice(0,10)};
+    save();location.reload();
+  }
+}
+
+// ===================== INIT =====================
+function init(){
+  renderTopBar();
+  renderSidebar();
+  renderCal();
+  renderToday();
+  // highlight today's month
+  const today=getCurrentDayNum();
+  const m=today<=30?1:today<=60?2:3;
+  showMonth(m);
+}
+init();
+</script>
+</body>
+</html>
